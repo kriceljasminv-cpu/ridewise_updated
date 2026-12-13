@@ -1088,9 +1088,47 @@ class LocalAccountService
     return communities.where((c) => c['isJoined'] != true).toList();
   }
 
+  Future<List<CommunityPost>> _getStoredPosts() async {
+    try {
+      final raw = await _store.readString('local_community_posts');
+      if (raw == null || raw.trim().isEmpty) return [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded.map((e) => CommunityPost.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _savePosts(List<CommunityPost> posts) async {
+    final list = posts.map((p) => {
+      'id': p.id,
+      'community_id': p.communityId,
+      'community_name': p.communityName,
+      'author_id': p.authorId,
+      'author_name': p.authorName,
+      'author_username': p.authorUsername,
+      'title': p.title,
+      'body_text': p.bodyText,
+      'image_url': p.imageUrl,
+      'post_type': p.postType,
+      'link_url': p.linkUrl,
+      'poll_options': p.pollOptions,
+      'poll_results': p.pollResults?.map((k, v) => MapEntry(k.toString(), v)),
+      'user_poll_vote': p.userPollVote,
+      'created_at': p.createdAt.toIso8601String(),
+      'upvotes_count': p.upvotes,
+      'comments_count': p.commentsCount,
+      'user_has_upvoted': p.isUpvoted,
+      'user_is_member': p.isJoined,
+    }).toList();
+    await _store.writeString('local_community_posts', jsonEncode(list));
+  }
+
   @override
   Future<List<CommunityPost>> fetchHomeFeed({int limit = 20, int offset = 0}) async {
-    return [];
+    final posts = await _getStoredPosts();
+    return posts.skip(offset).take(limit).toList();
   }
 
   @override
@@ -1099,7 +1137,22 @@ class LocalAccountService
     int limit = 20,
     int offset = 0,
   }) async {
-    return [];
+    final posts = await _getStoredPosts();
+    return posts.where((p) => p.communityId == communityId).skip(offset).take(limit).toList();
+  }
+
+  @override
+  Future<List<CommunityPost>> fetchUserPosts(String authorId, {int limit = 20, int offset = 0}) async {
+    final posts = await _getStoredPosts();
+    if (authorId.isEmpty || authorId == 'local_user') {
+      return posts.skip(offset).take(limit).toList();
+    }
+    final filtered = posts.where((p) => p.authorId == authorId).toList();
+    if (filtered.isEmpty) {
+      // Fallback to all local posts if filtering produced no matches for local user context
+      return posts.skip(offset).take(limit).toList();
+    }
+    return filtered.skip(offset).take(limit).toList();
   }
 
   @override
@@ -1111,16 +1164,53 @@ class LocalAccountService
     String postType = 'text',
     String? linkUrl,
     List<String>? pollOptions,
-  }) async {}
+  }) async {
+    final posts = await _getStoredPosts();
+    final newPost = CommunityPost(
+      id: 'post_${DateTime.now().millisecondsSinceEpoch}',
+      communityId: communityId ?? '',
+      communityName: communityId != null ? 'Community' : 'Public Feed',
+      authorId: 'local_user',
+      authorName: 'Marcus Chen',
+      authorUsername: 'marcuschen',
+      title: title,
+      bodyText: bodyText,
+      imageUrl: imagePath,
+      postType: postType,
+      linkUrl: linkUrl,
+      pollOptions: pollOptions,
+      createdAt: DateTime.now(),
+    );
+    posts.insert(0, newPost);
+    await _savePosts(posts);
+  }
 
   @override
-  Future<void> toggleUpvote(String postId) async {}
+  Future<void> toggleUpvote(String postId) async {
+    final posts = await _getStoredPosts();
+    final index = posts.indexWhere((p) => p.id == postId);
+    if (index != -1) {
+      final p = posts[index];
+      if (p.isUpvoted) {
+        p.upvotes = (p.upvotes - 1).clamp(0, 999999);
+        p.isUpvoted = false;
+      } else {
+        p.upvotes += 1;
+        p.isUpvoted = true;
+      }
+      await _savePosts(posts);
+    }
+  }
 
   @override
   Future<void> castPollVote(String postId, int optionIndex) async {}
 
   @override
-  Future<void> deletePost(String postId) async {}
+  Future<void> deletePost(String postId) async {
+    final posts = await _getStoredPosts();
+    posts.removeWhere((p) => p.id == postId);
+    await _savePosts(posts);
+  }
 
   @override
   Future<void> reportPost(String postId, String reason) async {}

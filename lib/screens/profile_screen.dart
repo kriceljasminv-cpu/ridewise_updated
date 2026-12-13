@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../models/community_post.dart';
 import '../models/local_account.dart';
 import '../models/registration_data.dart';
 import '../services/account_repository.dart';
+import '../widgets/home/post_comments_view.dart';
+import '../widgets/home/video_post_player.dart';
 import 'admin/admin_document_verification_screen.dart';
 import 'admin/admin_profile_screen.dart';
 import 'admin/admin_user_management_screen.dart';
@@ -32,11 +35,64 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late LocalAccount _currentAccount;
   bool _isUploading = false;
+  List<CommunityPost> _userPosts = [];
+  bool _isLoadingPosts = true;
 
   @override
   void initState() {
     super.initState();
     _currentAccount = widget.account;
+    _loadUserPosts();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadUserPosts();
+  }
+
+  Future<void> _loadUserPosts() async {
+    setState(() => _isLoadingPosts = true);
+    try {
+      final posts = await widget.repository.fetchUserPosts(_currentAccount.id);
+      if (mounted) {
+        setState(() {
+          _userPosts = posts;
+          _isLoadingPosts = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoadingPosts = false);
+      }
+    }
+  }
+
+  Future<void> _toggleUpvote(CommunityPost post) async {
+    setState(() {
+      if (post.isUpvoted) {
+        post.upvotes = (post.upvotes - 1).clamp(0, 999999);
+        post.isUpvoted = false;
+      } else {
+        post.upvotes += 1;
+        post.isUpvoted = true;
+      }
+    });
+    try {
+      await widget.repository.toggleUpvote(post.id);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          if (post.isUpvoted) {
+            post.upvotes = (post.upvotes - 1).clamp(0, 999999);
+            post.isUpvoted = false;
+          } else {
+            post.upvotes += 1;
+            post.isUpvoted = true;
+          }
+        });
+      }
+    }
   }
 
   void _showPhotoOptions({required bool isCover}) {
@@ -528,11 +584,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             // Personal Info Card
             _buildInfoCard(),
+            const SizedBox(height: 16),
+
+            // User Posts Section (Facebook style)
+            _buildPostsSection(),
             const SizedBox(height: 40),
           ],
         ),
       ),
-    );
+    ); // End of profile screen body
   }
 
   Widget _buildPlaceholder() {
@@ -860,5 +920,296 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ],
     );
+  }
+
+  Widget _buildPostsSection() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Posts',
+                style: GoogleFonts.manrope(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF152C22),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded, size: 18, color: Color(0xFF184938)),
+                tooltip: 'Refresh posts',
+                onPressed: _loadUserPosts,
+                constraints: const BoxConstraints(),
+                padding: const EdgeInsets.all(4),
+              ),
+              const Spacer(),
+              Text(
+                '${_userPosts.length} posts',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: const Color(0xFF75877C),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_isLoadingPosts)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24.0),
+                child: CircularProgressIndicator(color: Color(0xFF184938)),
+              ),
+            )
+          else if (_userPosts.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE5EBE6)),
+              ),
+              child: Center(
+                child: Column(
+                  children: [
+                    const Icon(Icons.article_outlined, size: 48, color: Color(0xFF9CA3AF)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No posts yet',
+                      style: GoogleFonts.manrope(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF4B5563),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Posts shared by this user will appear here.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: const Color(0xFF75877C),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _userPosts.length,
+              itemBuilder: (context, index) {
+                final post = _userPosts[index];
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE5EBE6)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.02),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PostCommentsView(
+                                postId: post.id,
+                                communityId: post.communityId,
+                                communityName: post.communityName,
+                                authorUsername: post.authorUsername,
+                                author: post.authorName,
+                                timeAgo: _getTimeAgo(post.createdAt),
+                                title: post.title,
+                                bodyText: post.bodyText,
+                                imageUrl: post.imageUrl,
+                                postType: post.postType,
+                                linkUrl: post.linkUrl,
+                                pollOptions: post.pollOptions,
+                                pollResults: post.pollResults,
+                                userPollVote: post.userPollVote,
+                                initialUpvotes: post.upvotes,
+                                initialCommentsCount: post.commentsCount,
+                                onBack: () => Navigator.of(context).pop(),
+                              ),
+                            ),
+                          ).then((_) {
+                            _loadUserPosts();
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF184938),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.directions_bike_rounded, size: 14, color: Colors.white),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    post.communityName.startsWith('c/') ? post.communityName : 'c/${post.communityName}',
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF152C22),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    _getTimeAgo(post.createdAt),
+                                    style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF75877C)),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                post.title,
+                                style: GoogleFonts.manrope(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF152C22),
+                                ),
+                              ),
+                              if (post.bodyText != null && post.bodyText!.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  post.bodyText!,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    color: const Color(0xFF5E7065),
+                                  ),
+                                ),
+                              ],
+                              if (post.imageUrl != null && post.imageUrl!.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: post.postType == 'video'
+                                      ? SizedBox(
+                                          height: 180,
+                                          width: double.infinity,
+                                          child: VideoPostPlayer(videoUrl: post.imageUrl!),
+                                        )
+                                      : Image.network(
+                                          post.imageUrl!,
+                                          height: 180,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                        ),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => _toggleUpvote(post),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              post.isUpvoted ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
+                                              size: 16,
+                                              color: post.isUpvoted ? const Color(0xFF184938) : const Color(0xFF75877C),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '${post.upvotes}',
+                                              style: GoogleFonts.inter(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: post.isUpvoted ? const Color(0xFF184938) : const Color(0xFF5E7065),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Color(0xFF75877C)),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${post.commentsCount}',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFF5E7065),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    'Tap to view',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF184938),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _getTimeAgo(DateTime dateTime) {
+    final difference = DateTime.now().difference(dateTime);
+    if (difference.inDays > 365) {
+      return '${(difference.inDays / 365).floor()}y';
+    } else if (difference.inDays > 30) {
+      return '${(difference.inDays / 30).floor()}mo';
+    } else if (difference.inDays > 0) {
+      return '${difference.inDays}d';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours}h';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes}m';
+    } else {
+      return 'Just now';
+    }
   }
 }

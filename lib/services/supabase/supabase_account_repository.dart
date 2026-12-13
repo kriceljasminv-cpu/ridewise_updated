@@ -919,6 +919,54 @@ class SupabaseAccountRepository
   }
 
   @override
+  Future<List<CommunityPost>> fetchUserPosts(String authorId, {int limit = 20, int offset = 0}) async {
+    try {
+      final currentAuthId = client.auth.currentUser?.id;
+      final targetAuthorId = (authorId.isNotEmpty && authorId != 'local_user')
+          ? authorId
+          : (currentAuthId ?? '');
+
+      var query = client
+          .from('posts')
+          .select('*, communities(name), profiles(first_name, last_name, username, avatar_url), post_upvotes(user_id), comments(id)');
+
+      if (targetAuthorId.isNotEmpty) {
+        query = query.eq('author_id', targetAuthorId);
+      }
+
+      final response = await query
+          .order('created_at', ascending: false)
+          .range(offset, offset + limit - 1);
+
+      final List<dynamic> data = response;
+      final remotePosts = data.map((item) {
+        final map = Map<String, dynamic>.from(item as Map);
+        final upvotes = (map['post_upvotes'] as List?)?.length ?? 0;
+        final comments = (map['comments'] as List?)?.length ?? 0;
+        final myId = client.auth.currentUser?.id;
+        final hasUpvoted = myId != null && (map['post_upvotes'] as List?)?.any((u) => u['user_id'] == myId) == true;
+        map['upvotes_count'] = upvotes;
+        map['comments_count'] = comments;
+        map['user_has_upvoted'] = hasUpvoted;
+        return CommunityPost.fromJson(map);
+      }).toList();
+
+      if (remotePosts.isNotEmpty) {
+        return remotePosts;
+      }
+    } catch (e) {
+      debugPrint('Error fetching user posts from Supabase: $e');
+    }
+
+    try {
+      final localService = LocalAccountService();
+      return await localService.fetchUserPosts(authorId, limit: limit, offset: offset);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
   Future<void> createPost({
     String? communityId,
     required String title,
@@ -929,7 +977,18 @@ class SupabaseAccountRepository
     List<String>? pollOptions,
   }) async {
     final myId = client.auth.currentUser?.id;
-    if (myId == null) return;
+    if (myId == null) {
+      final localService = LocalAccountService();
+      return await localService.createPost(
+        communityId: communityId,
+        title: title,
+        bodyText: bodyText,
+        imagePath: imagePath,
+        postType: postType,
+        linkUrl: linkUrl,
+        pollOptions: pollOptions,
+      );
+    }
 
     String? imageUrl;
 
@@ -973,7 +1032,21 @@ class SupabaseAccountRepository
       }
       throw SupabaseErrorMapper.mapPostgrestException(e);
     } catch (e) {
-      throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
+      // Fallback to local storage if remote insertion fails
+      try {
+        final localService = LocalAccountService();
+        await localService.createPost(
+          communityId: communityId,
+          title: title,
+          bodyText: bodyText,
+          imagePath: imagePath,
+          postType: postType,
+          linkUrl: linkUrl,
+          pollOptions: pollOptions,
+        );
+      } catch (_) {
+        throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
+      }
     }
   }
 

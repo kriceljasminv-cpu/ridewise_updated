@@ -142,6 +142,7 @@ abstract class AccountRepository {
     int limit = 20,
     int offset = 0,
   });
+  Future<List<CommunityPost>> fetchUserPosts(String authorId, {int limit = 20, int offset = 0});
   Future<void> createPost({
     String? communityId,
     required String title,
