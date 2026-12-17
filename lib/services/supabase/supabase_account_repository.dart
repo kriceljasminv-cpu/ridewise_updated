@@ -1219,22 +1219,46 @@ class SupabaseAccountRepository
     List<AccountRole>? roles,
     String? accountStatus,
   }) async {
-    final existing = await fetchAccountById(accountId);
-    if (existing == null) throw const AccountRepositoryException('Account not found');
-    final updated = existing.copyWith(
-      firstName: firstName,
-      lastName: lastName,
-      username: username,
-      completeAddress: completeAddress,
-      bikeFittingSpecialty: specialty,
-      avatarUrl: avatarUrl,
-      coverUrl: coverUrl,
-      department: department,
-      displayName: displayName,
-      roles: roles,
-      accountStatus: accountStatus,
-    );
-    return updated;
+    try {
+      final profileUpdates = <String, dynamic>{
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      if (firstName != null) profileUpdates['first_name'] = firstName;
+      if (lastName != null) profileUpdates['last_name'] = lastName;
+      if (username != null) profileUpdates['username'] = username;
+      if (avatarUrl != null) profileUpdates['avatar_url'] = avatarUrl;
+      if (coverUrl != null) profileUpdates['cover_url'] = coverUrl;
+
+      await client
+          .from('profiles')
+          .update(profileUpdates)
+          .eq('id', accountId);
+
+      if (specialty != null || completeAddress != null) {
+        final fitterUpdates = <String, dynamic>{
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        };
+        if (specialty != null) fitterUpdates['specialization'] = specialty;
+        if (completeAddress != null) fitterUpdates['business_address'] = completeAddress;
+
+        await client
+            .from('bicycle_fitter_profiles')
+            .upsert({
+              'user_id': accountId,
+              ...fitterUpdates,
+            });
+      }
+
+      final updated = await fetchAccountById(accountId);
+      if (updated == null) {
+        throw const AccountRepositoryException('Failed to reload account after update.');
+      }
+      return updated;
+    } on PostgrestException catch (e) {
+      throw SupabaseErrorMapper.mapPostgrestException(e);
+    } catch (e) {
+      throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
+    }
   }
 
   @override
