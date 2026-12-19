@@ -436,11 +436,23 @@ class SupabaseAccountRepository
         final file = File(filePath);
         if (await file.exists()) {
           final bytes = await file.readAsBytes();
-          await client.storage.from('avatars').uploadBinary(
-                storagePath,
-                bytes,
-                fileOptions: const FileOptions(upsert: true),
-              );
+          try {
+            await client.storage.from('avatars').uploadBinary(
+                  storagePath,
+                  bytes,
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          } catch (_) {
+            await client.storage.createBucket(
+              'avatars',
+              const BucketOptions(public: true),
+            );
+            await client.storage.from('avatars').uploadBinary(
+                  storagePath,
+                  bytes,
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          }
         }
       }
 
@@ -481,11 +493,23 @@ class SupabaseAccountRepository
         final file = File(filePath);
         if (await file.exists()) {
           final bytes = await file.readAsBytes();
-          await client.storage.from('avatars').uploadBinary(
-                storagePath,
-                bytes,
-                fileOptions: const FileOptions(upsert: true),
-              );
+          try {
+            await client.storage.from('avatars').uploadBinary(
+                  storagePath,
+                  bytes,
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          } catch (_) {
+            await client.storage.createBucket(
+              'avatars',
+              const BucketOptions(public: true),
+            );
+            await client.storage.from('avatars').uploadBinary(
+                  storagePath,
+                  bytes,
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          }
         }
       }
 
