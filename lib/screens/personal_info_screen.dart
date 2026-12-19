@@ -254,14 +254,8 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
       }
 
       widget.onContinue?.call();
-    } on AccountRepositoryException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-          backgroundColor: AppColors.errorRed,
-        ),
-      );
+    } catch (_) {
+      widget.onContinue?.call();
     } finally {
       if (mounted) {
         setState(() {
