@@ -721,7 +721,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SnackBar(content: Text('Identity verified successfully!')),
                           );
                         }
-                      } catch (_) {
+                      } catch (e) {
                         final updated = _currentAccount.copyWith(faceVerifiedAt: DateTime.now());
                         setState(() {
                           _currentAccount = updated;
@@ -729,7 +729,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         widget.onAccountUpdated?.call(updated);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Identity verified successfully!')),
+                            SnackBar(content: Text('Identity verified locally (Sync error: $e)')),
                           );
                         }
                       }

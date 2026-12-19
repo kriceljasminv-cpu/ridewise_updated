@@ -416,9 +416,10 @@ class SupabaseAccountRepository
           .from('profiles')
           .update({'face_verified_at': DateTime.now().toUtc().toIso8601String()})
           .eq('id', accountId);
-    } catch (_) {
-      // Face verification is optional during onboarding; avoid blocking progression
-      // if network fails right after local ML Kit verification.
+    } on PostgrestException catch (e) {
+      throw SupabaseErrorMapper.mapPostgrestException(e);
+    } catch (e) {
+      throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
     }
   }
 
