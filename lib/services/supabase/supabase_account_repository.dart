@@ -273,6 +273,9 @@ class SupabaseAccountRepository
       email: profile['email'] as String? ?? '',
       mobileNumber: profile['mobile_number'] as String? ?? '',
       avatarUrl: profile['avatar_url'] as String?,
+      coverUrl: profile['cover_url'] as String?,
+      completeAddress: profile['complete_address'] as String?,
+      bikeFittingSpecialty: profile['bike_fitting_specialty'] as String?,
       dateOfBirth:
           DateTime.tryParse(profile['date_of_birth'] as String? ?? '') ??
               DateTime(2000, 1, 1),
