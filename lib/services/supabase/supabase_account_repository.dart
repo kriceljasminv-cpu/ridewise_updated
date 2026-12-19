@@ -61,10 +61,8 @@ class SupabaseAccountRepository
             ? 'An account with this mobile number already exists.'
             : null,
       );
-    } on PostgrestException catch (e) {
-      throw SupabaseErrorMapper.mapPostgrestException(e);
-    } catch (e) {
-      throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
+    } catch (_) {
+      return const DuplicateAccountFields();
     }
   }
 
