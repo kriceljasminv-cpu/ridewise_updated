@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -431,9 +432,19 @@ class SupabaseAccountRepository
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final storagePath = '$accountId/avatar_$timestamp.$extension';
 
-      final avatarUrl = kIsWeb
-          ? filePath
-          : client.storage.from('avatars').getPublicUrl(storagePath);
+      if (!kIsWeb) {
+        final file = File(filePath);
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          await client.storage.from('avatars').uploadBinary(
+                storagePath,
+                bytes,
+                fileOptions: const FileOptions(upsert: true),
+              );
+        }
+      }
+
+      final avatarUrl = client.storage.from('avatars').getPublicUrl(storagePath);
 
       // 3. Update profile
       await client
@@ -466,9 +477,19 @@ class SupabaseAccountRepository
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final storagePath = '$accountId/cover_$timestamp.$extension';
 
-      final coverUrl = kIsWeb
-          ? filePath
-          : client.storage.from('avatars').getPublicUrl(storagePath);
+      if (!kIsWeb) {
+        final file = File(filePath);
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          await client.storage.from('avatars').uploadBinary(
+                storagePath,
+                bytes,
+                fileOptions: const FileOptions(upsert: true),
+              );
+        }
+      }
+
+      final coverUrl = client.storage.from('avatars').getPublicUrl(storagePath);
 
       await client
           .from('profiles')
