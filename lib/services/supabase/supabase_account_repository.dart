@@ -1278,10 +1278,23 @@ class SupabaseAccountRepository
       if (completeAddress != null) profileUpdates['complete_address'] = completeAddress;
       if (specialty != null) profileUpdates['bike_fitting_specialty'] = specialty;
 
-      await client
-          .from('profiles')
-          .update(profileUpdates)
-          .eq('id', accountId);
+      try {
+        await client
+            .from('profiles')
+            .update(profileUpdates)
+            .eq('id', accountId);
+      } on PostgrestException catch (e) {
+        if (e.message.contains('bike_fitting_specialty') || e.message.contains('complete_address')) {
+          profileUpdates.remove('bike_fitting_specialty');
+          profileUpdates.remove('complete_address');
+          await client
+              .from('profiles')
+              .update(profileUpdates)
+              .eq('id', accountId);
+        } else {
+          rethrow;
+        }
+      }
 
       if (existing.hasRole(AccountRole.fitter) && (specialty != null || completeAddress != null)) {
         final fitterUpdates = <String, dynamic>{
