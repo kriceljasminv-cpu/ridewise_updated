@@ -1263,6 +1263,9 @@ class SupabaseAccountRepository
     String? accountStatus,
   }) async {
     try {
+      final existing = await fetchAccountById(accountId);
+      if (existing == null) throw const AccountRepositoryException('Account not found');
+
       final profileUpdates = <String, dynamic>{
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
@@ -1271,25 +1274,29 @@ class SupabaseAccountRepository
       if (username != null) profileUpdates['username'] = username;
       if (avatarUrl != null) profileUpdates['avatar_url'] = avatarUrl;
       if (coverUrl != null) profileUpdates['cover_url'] = coverUrl;
+      if (completeAddress != null) profileUpdates['complete_address'] = completeAddress;
+      if (specialty != null) profileUpdates['bike_fitting_specialty'] = specialty;
 
       await client
           .from('profiles')
           .update(profileUpdates)
           .eq('id', accountId);
 
-      if (specialty != null || completeAddress != null) {
+      if (existing.hasRole(AccountRole.fitter) && (specialty != null || completeAddress != null)) {
         final fitterUpdates = <String, dynamic>{
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         };
         if (specialty != null) fitterUpdates['specialization'] = specialty;
         if (completeAddress != null) fitterUpdates['business_address'] = completeAddress;
 
-        await client
-            .from('bicycle_fitter_profiles')
-            .upsert({
-              'user_id': accountId,
-              ...fitterUpdates,
-            });
+        try {
+          await client
+              .from('bicycle_fitter_profiles')
+              .upsert({
+                'user_id': accountId,
+                ...fitterUpdates,
+              });
+        } catch (_) {}
       }
 
       final updated = await fetchAccountById(accountId);
