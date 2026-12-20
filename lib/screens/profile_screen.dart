@@ -887,6 +887,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildInfoRow(Icons.phone_outlined, 'Mobile', _currentAccount.mobileNumber),
           const Divider(height: 32),
           _buildInfoRow(Icons.person_outline, 'Gender', _currentAccount.gender),
+          if (_currentAccount.effectiveAddress.isNotEmpty) ...[
+            const Divider(height: 32),
+            _buildInfoRow(Icons.location_on_outlined, 'Address', _currentAccount.effectiveAddress),
+          ],
         ],
       ),
     );
