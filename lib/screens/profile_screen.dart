@@ -346,71 +346,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: SizedBox(
                       width: double.infinity,
                       height: 44,
-                      child: ElevatedButton.styleFrom().noElevation != null
-                          ? ElevatedButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => EditProfileScreen(
-                                      account: _currentAccount,
-                                      repository: widget.repository,
-                                      onAccountUpdated: (updated) {
-                                        setState(() {
-                                          _currentAccount = updated;
-                                        });
-                                        widget.onAccountUpdated?.call(updated);
-                                      },
-                                    ),
-                                  ),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF184938),
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                elevation: 0,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.edit_outlined, size: 18),
-                                  const SizedBox(width: 8),
-                                  Text('Edit Profile', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, fontSize: 14)),
-                                ],
-                              ),
-                            )
-                          : ElevatedButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => EditProfileScreen(
-                                      account: _currentAccount,
-                                      repository: widget.repository,
-                                      onAccountUpdated: (updated) {
-                                        setState(() {
-                                          _currentAccount = updated;
-                                        });
-                                        widget.onAccountUpdated?.call(updated);
-                                      },
-                                    ),
-                                  ),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF184938),
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                elevation: 0,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.edit_outlined, size: 18),
-                                  const SizedBox(width: 8),
-                                  Text('Edit Profile', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, fontSize: 14)),
-                                ],
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => EditProfileScreen(
+                                account: _currentAccount,
+                                repository: widget.repository,
+                                onAccountUpdated: (updated) {
+                                  setState(() {
+                                    _currentAccount = updated;
+                                  });
+                                  widget.onAccountUpdated?.call(updated);
+                                },
                               ),
                             ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF184938),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          elevation: 0,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.edit_outlined, size: 18),
+                            const SizedBox(width: 8),
+                            Text('Edit Profile', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, fontSize: 14)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],
