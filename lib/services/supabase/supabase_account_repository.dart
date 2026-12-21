@@ -274,8 +274,12 @@ class SupabaseAccountRepository
       mobileNumber: profile['mobile_number'] as String? ?? '',
       avatarUrl: profile['avatar_url'] as String?,
       coverUrl: profile['cover_url'] as String?,
-      completeAddress: profile['complete_address'] as String?,
-      bikeFittingSpecialty: profile['bike_fitting_specialty'] as String?,
+      completeAddress: (profile['complete_address'] as String?)?.isNotEmpty == true
+          ? profile['complete_address'] as String?
+          : ((profile['raw_user_meta_data'] as Map?)?['complete_address'] as String?),
+      bikeFittingSpecialty: (profile['bike_fitting_specialty'] as String?)?.isNotEmpty == true
+          ? profile['bike_fitting_specialty'] as String?
+          : ((profile['raw_user_meta_data'] as Map?)?['specialty'] as String?),
       dateOfBirth:
           DateTime.tryParse(profile['date_of_birth'] as String? ?? '') ??
               DateTime(2000, 1, 1),
@@ -1298,6 +1302,19 @@ class SupabaseAccountRepository
           rethrow;
         }
       }
+
+      try {
+        await client.auth.updateUser(
+          UserAttributes(
+            data: {
+              if (firstName != null) 'first_name': firstName,
+              if (lastName != null) 'last_name': lastName,
+              if (completeAddress != null) 'complete_address': completeAddress,
+              if (specialty != null) 'specialty': specialty,
+            },
+          ),
+        );
+      } catch (_) {}
 
       if (existing.hasRole(AccountRole.fitter) && (specialty != null || completeAddress != null)) {
         final fitterUpdates = <String, dynamic>{
