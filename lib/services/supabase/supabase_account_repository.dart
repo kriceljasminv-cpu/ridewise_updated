@@ -1380,53 +1380,60 @@ class SupabaseAccountRepository
 
   @override
   Future<List<FitterApplication>> fetchAllFitterApplications() async {
-    return [
-      FitterApplication(
-        id: 'app_1',
-        accountId: 'acc_marcus_chen',
-        applicantName: 'Marcus Chen',
-        applicantInitials: 'MC',
-        documentName: 'fitter_cert_marcos_chen.pdf',
-        documentSize: '2.4 MB',
-        submittedAt: DateTime(2026, 12, 23),
-        location: 'San Francisco, CA',
-        specialty: 'Road & Triathlon',
-        status: 'pending',
-      ),
-      FitterApplication(
-        id: 'app_2',
-        accountId: 'acc_sofia_mendoza',
-        applicantName: 'Sofia Mendoza',
-        applicantInitials: 'SM',
-        documentName: 'sofia_mendoza_license.pdf',
-        documentSize: '3.1 MB',
-        submittedAt: DateTime(2026, 12, 22),
-        location: 'San Jose, CA',
-        specialty: '3D Motion Fit',
-        status: 'pending',
-      ),
-      FitterApplication(
-        id: 'app_3',
-        accountId: 'acc_liam_oconnor',
-        applicantName: 'Liam O\'Connor',
-        applicantInitials: 'LO',
-        documentName: 'liam_cert_level3.pdf',
-        documentSize: '1.8 MB',
-        submittedAt: DateTime(2026, 12, 20),
-        location: 'Oakland, CA',
-        specialty: 'Triathlon Fit',
-        status: 'pending',
-      ),
-    ];
+    try {
+      final rows = await client
+          .from('bicycle_fitter_profiles')
+          .select('*, profiles(first_name, last_name, username, complete_address, bike_fitting_specialty), professional_documents(file_name, storage_path, size_bytes)')
+          .eq('professional_submitted', true);
+
+      final result = <FitterApplication>[];
+      for (final row in rows) {
+        final userId = row['user_id'] as String;
+        final profile = row['profiles'] as Map<String, dynamic>? ?? {};
+        final docs = (row['professional_documents'] as List?)?.map((e) => Map<String, dynamic>.from(e)).toList() ?? [];
+        final doc = docs.isNotEmpty ? docs.first : <String, dynamic>{};
+
+        final firstName = profile['first_name'] as String? ?? '';
+        final lastName = profile['last_name'] as String? ?? '';
+        final fullName = '$firstName $lastName'.trim();
+        final initials = firstName.isNotEmpty ? firstName[0].toUpperCase() : 'F';
+
+        result.add(
+          FitterApplication(
+            id: 'app_$userId',
+            accountId: userId,
+            applicantName: fullName.isNotEmpty ? fullName : (profile['username'] as String? ?? 'Fitter Applicant'),
+            applicantInitials: initials,
+            documentName: doc['file_name'] as String? ?? 'certificate.pdf',
+            documentSize: '2.4 MB',
+            documentPath: doc['storage_path'] as String?,
+            submittedAt: DateTime.tryParse(row['updated_at'] as String? ?? '') ?? DateTime.now(),
+            location: profile['complete_address'] as String? ?? row['business_address'] as String? ?? 'San Francisco, CA',
+            specialty: profile['bike_fitting_specialty'] as String? ?? row['specialization'] as String? ?? 'Bike Fitting',
+            status: row['verification_status'] as String? ?? 'pending',
+            rejectionReason: row['rejection_reason'] as String?,
+          ),
+        );
+      }
+      return result;
+    } on PostgrestException catch (e) {
+      throw SupabaseErrorMapper.mapPostgrestException(e);
+    } catch (_) {
+      return [];
+    }
   }
 
   @override
   Future<FitterApplication?> fetchFitterApplication(String accountId) async {
-    final apps = await fetchAllFitterApplications();
-    for (final a in apps) {
-      if (a.accountId == accountId) return a;
+    try {
+      final apps = await fetchAllFitterApplications();
+      for (final a in apps) {
+        if (a.accountId == accountId) return a;
+      }
+      return null;
+    } catch (_) {
+      return null;
     }
-    return null;
   }
 
   @override
@@ -1438,19 +1445,74 @@ class SupabaseAccountRepository
     String? location,
     String? specialty,
   }) async {
-    return FitterApplication(
-      id: 'app_${DateTime.now().millisecondsSinceEpoch}',
-      accountId: accountId,
-      applicantName: 'Marcus Chen',
-      applicantInitials: 'MC',
-      documentName: documentName,
-      documentSize: documentSize,
-      documentPath: documentPath,
-      submittedAt: DateTime.now(),
-      location: location ?? 'San Francisco, CA',
-      specialty: specialty ?? 'Road, Triathlon & 3D Motion Fit',
-      status: 'pending',
-    );
+    try {
+      String? storagePath;
+      if (documentPath != null && documentPath.isNotEmpty && !kIsWeb) {
+        final file = File(documentPath);
+        if (await file.exists()) {
+          final extension = documentName.split('.').last.toLowerCase();
+          final timestamp = DateTime.now().millisecondsSinceEpoch;
+          storagePath = '$accountId/cert_$timestamp.$extension';
+          final bytes = await file.readAsBytes();
+          try {
+            await client.storage.from(fitterDocumentsBucket).uploadBinary(
+                  storagePath,
+                  bytes,
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          } catch (_) {
+            await client.storage.createBucket(
+              fitterDocumentsBucket,
+              const BucketOptions(public: false),
+            );
+            await client.storage.from(fitterDocumentsBucket).uploadBinary(
+                  storagePath,
+                  bytes,
+                  fileOptions: const FileOptions(upsert: true),
+                );
+          }
+        }
+      }
+
+      await client.from('bicycle_fitter_profiles').upsert({
+        'user_id': accountId,
+        'professional_submitted': true,
+        'verification_status': 'pending',
+        if (specialty != null) 'specialization': specialty,
+        if (location != null) 'business_address': location,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+
+      if (storagePath != null) {
+        await client.from('professional_documents').insert({
+          'user_id': accountId,
+          'doc_kind': 'certification',
+          'file_name': documentName,
+          'storage_path': storagePath,
+        });
+      }
+
+      final account = await fetchAccountById(accountId);
+      return FitterApplication(
+        id: 'app_$accountId',
+        accountId: accountId,
+        applicantName: account?.fullName ?? 'Applicant',
+        applicantInitials: account?.firstName.isNotEmpty == true ? account!.firstName[0] : 'A',
+        documentName: documentName,
+        documentSize: documentSize,
+        documentPath: storagePath,
+        submittedAt: DateTime.now(),
+        location: location ?? account?.completeAddress ?? 'San Francisco, CA',
+        specialty: specialty ?? account?.effectiveSpecialty ?? 'Bike Fitting',
+        status: 'pending',
+      );
+    } on StorageException catch (e) {
+      throw SupabaseErrorMapper.mapStorageException(e);
+    } on PostgrestException catch (e) {
+      throw SupabaseErrorMapper.mapPostgrestException(e);
+    } catch (e) {
+      throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
+    }
   }
 
   @override
@@ -1460,17 +1522,43 @@ class SupabaseAccountRepository
     String? rejectionReason,
     String? rejectionNotes,
   }) async {
-    return FitterApplication(
-      id: applicationId,
-      accountId: 'acc_marcus_chen',
-      applicantName: 'Marcus Chen',
-      applicantInitials: 'MC',
-      documentName: 'fitter_cert_marcos_chen.pdf',
-      documentSize: '2.4 MB',
-      submittedAt: DateTime.now(),
-      status: status,
-      rejectionReason: rejectionReason,
-      rejectionNotes: rejectionNotes,
-    );
+    try {
+      final userId = applicationId.startsWith('app_') ? applicationId.substring(4) : applicationId;
+
+      await client.from('bicycle_fitter_profiles').update({
+        'verification_status': status,
+        if (rejectionReason != null) 'rejection_reason': rejectionReason,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('user_id', userId);
+
+      if (status == 'verified') {
+        await client.from('user_roles').upsert({
+          'user_id': userId,
+          'role': 'fitter',
+        });
+      } else if (status == 'rejected') {
+        await client.from('user_roles').delete().eq('user_id', userId).eq('role', 'fitter');
+      }
+
+      final app = await fetchFitterApplication(userId);
+      if (app != null) return app;
+
+      return FitterApplication(
+        id: applicationId,
+        accountId: userId,
+        applicantName: 'Applicant',
+        applicantInitials: 'A',
+        documentName: 'certificate.pdf',
+        documentSize: '2.4 MB',
+        submittedAt: DateTime.now(),
+        status: status,
+        rejectionReason: rejectionReason,
+        rejectionNotes: rejectionNotes,
+      );
+    } on PostgrestException catch (e) {
+      throw SupabaseErrorMapper.mapPostgrestException(e);
+    } catch (e) {
+      throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
+    }
   }
 }
