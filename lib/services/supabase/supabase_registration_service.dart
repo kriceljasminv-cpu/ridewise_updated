@@ -156,12 +156,8 @@ class SupabaseRegistrationService implements RegistrationService {
       try {
         final localService = LocalAccountService();
         final localReg = LocalRegistrationService(localAccountService: localService);
-        final account = await localReg.registerAccount(data: data, roles: roles, gender: gender);
-        return RegistrationSubmissionResult(
-          account: account,
-          isLocalOnly: true,
-          requiresEmailVerification: false,
-        );
+        final localResult = await localReg.submitRegistration(data);
+        return localResult;
       } catch (_) {}
 
       throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
