@@ -338,6 +338,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
 
+                  // Facebook-style Address / Location ("Lives in ...")
+                  if (_currentAccount.effectiveAddress.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.location_on_rounded, size: 15, color: Color(0xFF6B7280)),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Lives in ${_currentAccount.effectiveAddress}',
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            color: const Color(0xFF4B5563),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
                   const SizedBox(height: 16),
 
                   // Facebook-style "Edit Profile" Button on the profile wall
