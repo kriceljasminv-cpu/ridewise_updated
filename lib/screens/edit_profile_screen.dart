@@ -190,6 +190,341 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  void _openEditBioModal() {
+    final bioController = TextEditingController(text: _currentAccount.effectiveSpecialty);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          left: 20,
+          right: 20,
+          top: 20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Edit Bio',
+                  style: GoogleFonts.manrope(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF111827)),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: bioController,
+              maxLines: 3,
+              style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF111827)),
+              decoration: InputDecoration(
+                hintText: 'Passionate cyclist & weekend explorer.',
+                contentPadding: const EdgeInsets.all(14),
+                filled: true,
+                fillColor: const Color(0xFFFAFCFA),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFF1D5C3A), width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text('Cancel', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      Navigator.of(context).pop();
+                      setState(() => _isSaving = true);
+                      try {
+                        final updated = await widget.repository.updateAccountDetails(
+                          accountId: _currentAccount.id,
+                          specialty: bioController.text.trim(),
+                        );
+                        setState(() {
+                          _currentAccount = updated;
+                          _isSaving = false;
+                        });
+                        widget.onAccountUpdated?.call(updated);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Bio updated successfully!')),
+                          );
+                        }
+                      } catch (e) {
+                        setState(() => _isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to update bio: $e')),
+                          );
+                        }
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF184938),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      elevation: 0,
+                    ),
+                    child: Text('Save', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: Colors.white)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openEditDetailsModal() {
+    final firstNameController = TextEditingController(text: _currentAccount.firstName);
+    final lastNameController = TextEditingController(text: _currentAccount.lastName);
+    final usernameController = TextEditingController(text: _currentAccount.username);
+    final addressController = TextEditingController(text: _currentAccount.effectiveAddress);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          left: 20,
+          right: 20,
+          top: 20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Edit Details',
+                    style: GoogleFonts.manrope(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF111827)),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: firstNameController,
+                      decoration: InputDecoration(
+                        labelText: 'First Name',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: lastNameController,
+                      decoration: InputDecoration(
+                        labelText: 'Last Name',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: usernameController,
+                decoration: InputDecoration(
+                  labelText: 'Username',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: addressController,
+                decoration: InputDecoration(
+                  labelText: 'Complete Address',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text('Cancel', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        final newUsername = usernameController.text.trim();
+                        if (newUsername != _currentAccount.username) {
+                          final verified = await _showPasswordVerificationDialog();
+                          if (verified != true) return;
+                        }
+                        Navigator.of(context).pop();
+                        setState(() => _isSaving = true);
+                        try {
+                          final updated = await widget.repository.updateAccountDetails(
+                            accountId: _currentAccount.id,
+                            firstName: firstNameController.text.trim(),
+                            lastName: lastNameController.text.trim(),
+                            username: newUsername,
+                            completeAddress: addressController.text.trim(),
+                          );
+                          setState(() {
+                            _currentAccount = updated;
+                            _isSaving = false;
+                          });
+                          widget.onAccountUpdated?.call(updated);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Details updated successfully!')),
+                            );
+                          }
+                        } catch (e) {
+                          setState(() => _isSaving = false);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed to update details: $e')),
+                            );
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF184938),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      child: Text('Save', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<bool?> _showPasswordVerificationDialog() async {
+    final passwordController = TextEditingController();
+    bool obscure = true;
+
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setStateDialog) => AlertDialog(
+          title: Text('Verify Password', style: GoogleFonts.manrope(fontWeight: FontWeight.w700)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Changing your username requires entering your current password for security.',
+                style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280)),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: obscure,
+                decoration: InputDecoration(
+                  labelText: 'Current Password',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  suffixIcon: IconButton(
+                    icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setStateDialog(() => obscure = !obscure),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D5C3A)),
+              onPressed: () async {
+                final pwd = passwordController.text;
+                if (pwd.isEmpty) return;
+                try {
+                  final isValid = await widget.repository.verifyPassword(
+                    accountId: _currentAccount.id,
+                    password: pwd,
+                  );
+                  if (isValid) {
+                    Navigator.of(context).pop(true);
+                  } else {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Incorrect password. Please try again.')),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Verification failed: $e')),
+                    );
+                  }
+                }
+              },
+              child: const Text('Confirm', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPlaceholder() {
     return Center(
       child: Text(
@@ -347,20 +682,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       children: [
                         Text('Bio', style: GoogleFonts.manrope(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
                         TextButton(
-                          onPressed: () async {
-                            final result = await Navigator.of(context).push<LocalAccount>(
-                              MaterialPageRoute(
-                                builder: (_) => EditBioScreen(
-                                  account: _currentAccount,
-                                  repository: widget.repository,
-                                ),
-                              ),
-                            );
-                            if (result != null) {
-                              setState(() => _currentAccount = result);
-                              widget.onAccountUpdated?.call(result);
-                            }
-                          },
+                          onPressed: _openEditBioModal,
                           child: Text('Edit', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: const Color(0xFF184938))),
                         ),
                       ],
@@ -397,20 +719,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       children: [
                         Text('Details', style: GoogleFonts.manrope(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
                         TextButton(
-                          onPressed: () async {
-                            final result = await Navigator.of(context).push<LocalAccount>(
-                              MaterialPageRoute(
-                                builder: (_) => EditDetailsScreen(
-                                  account: _currentAccount,
-                                  repository: widget.repository,
-                                ),
-                              ),
-                            );
-                            if (result != null) {
-                              setState(() => _currentAccount = result);
-                              widget.onAccountUpdated?.call(result);
-                            }
-                          },
+                          onPressed: _openEditDetailsModal,
                           child: Text('Edit', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: const Color(0xFF184938))),
                         ),
                       ],
@@ -538,334 +847,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF), size: 20),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ==========================================
-// DEDICATED EDIT BIO SCREEN
-// ==========================================
-class EditBioScreen extends StatefulWidget {
-  final LocalAccount account;
-  final AccountRepository repository;
-
-  const EditBioScreen({super.key, required this.account, required this.repository});
-
-  @override
-  State<EditBioScreen> createState() => _EditBioScreenState();
-}
-
-class _EditBioScreenState extends State<EditBioScreen> {
-  late final TextEditingController _bioController;
-  bool _isSaving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _bioController = TextEditingController(text: widget.account.effectiveSpecialty);
-  }
-
-  @override
-  void dispose() {
-    _bioController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _saveBio() async {
-    setState(() => _isSaving = true);
-    try {
-      final updated = await widget.repository.updateAccountDetails(
-        accountId: widget.account.id,
-        specialty: _bioController.text.trim(),
-      );
-      if (mounted) {
-        Navigator.of(context).pop(updated);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Bio updated successfully!')),
-        );
-      }
-    } catch (e) {
-      setState(() => _isSaving = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update bio: $e')),
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0F2F5),
-      appBar: AppBar(
-        title: Text('Edit Bio', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF111827),
-        elevation: 0,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _bioController,
-              maxLines: 4,
-              style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF111827)),
-              decoration: InputDecoration(
-                hintText: 'Passionate cyclist & weekend explorer.',
-                contentPadding: const EdgeInsets.all(14),
-                filled: true,
-                fillColor: Colors.white,
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD1D5DB))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF1D5C3A), width: 1.5)),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _isSaving ? null : _saveBio,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF184938),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-              child: _isSaving
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : Text('Save', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 15)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ==========================================
-// DEDICATED EDIT DETAILS SCREEN
-// ==========================================
-class EditDetailsScreen extends StatefulWidget {
-  final LocalAccount account;
-  final AccountRepository repository;
-
-  const EditDetailsScreen({super.key, required this.account, required this.repository});
-
-  @override
-  State<EditDetailsScreen> createState() => _EditDetailsScreenState();
-}
-
-class _EditDetailsScreenState extends State<EditDetailsScreen> {
-  late final TextEditingController _firstNameController;
-  late final TextEditingController _lastNameController;
-  late final TextEditingController _usernameController;
-  late final TextEditingController _addressController;
-  bool _isSaving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _firstNameController = TextEditingController(text: widget.account.firstName);
-    _lastNameController = TextEditingController(text: widget.account.lastName);
-    _usernameController = TextEditingController(text: widget.account.username);
-    _addressController = TextEditingController(text: widget.account.effectiveAddress);
-  }
-
-  @override
-  void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _usernameController.dispose();
-    _addressController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _saveDetails() async {
-    final newUsername = _usernameController.text.trim();
-    if (newUsername != widget.account.username) {
-      final verified = await _showPasswordVerificationDialog();
-      if (verified != true) return;
-    }
-
-    setState(() => _isSaving = true);
-    try {
-      final updated = await widget.repository.updateAccountDetails(
-        accountId: widget.account.id,
-        firstName: _firstNameController.text.trim(),
-        lastName: _lastNameController.text.trim(),
-        username: newUsername,
-        completeAddress: _addressController.text.trim(),
-      );
-      if (mounted) {
-        Navigator.of(context).pop(updated);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Details updated successfully!')),
-        );
-      }
-    } catch (e) {
-      setState(() => _isSaving = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update details: $e')),
-        );
-      }
-    }
-  }
-
-  Future<bool?> _showPasswordVerificationDialog() async {
-    final passwordController = TextEditingController();
-    bool obscure = true;
-
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setStateDialog) => AlertDialog(
-          title: Text('Verify Password', style: GoogleFonts.manrope(fontWeight: FontWeight.w700)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Changing your username requires entering your current password for security.',
-                style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280)),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: passwordController,
-                obscureText: obscure,
-                decoration: InputDecoration(
-                  labelText: 'Current Password',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  suffixIcon: IconButton(
-                    icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setStateDialog(() => obscure = !obscure),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1D5C3A)),
-              onPressed: () async {
-                final pwd = passwordController.text;
-                if (pwd.isEmpty) return;
-                try {
-                  final isValid = await widget.repository.verifyPassword(
-                    accountId: widget.account.id,
-                    password: pwd,
-                  );
-                  if (isValid) {
-                    Navigator.of(context).pop(true);
-                  } else {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Incorrect password. Please try again.')),
-                      );
-                    }
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Verification failed: $e')),
-                    );
-                  }
-                }
-              },
-              child: const Text('Confirm', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0F2F5),
-      appBar: AppBar(
-        title: Text('Edit Details', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF111827),
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _firstNameController,
-                        decoration: InputDecoration(
-                          labelText: 'First Name',
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _lastNameController,
-                        decoration: InputDecoration(
-                          labelText: 'Last Name',
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _usernameController,
-                  decoration: InputDecoration(
-                    labelText: 'Username',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _addressController,
-                  decoration: InputDecoration(
-                    labelText: 'Complete Address',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: _isSaving ? null : _saveDetails,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF184938),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    elevation: 0,
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : Text('Save', style: GoogleFonts.manrope(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 15)),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
