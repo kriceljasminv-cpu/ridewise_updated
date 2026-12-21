@@ -381,7 +381,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 },
                               ),
                             ),
-                          );
+                          ).then((_) async {
+                            final refreshed = await widget.repository.fetchAccountById(_currentAccount.id);
+                            if (refreshed != null && mounted) {
+                              setState(() {
+                                _currentAccount = refreshed;
+                              });
+                            }
+                          });
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF184938),
@@ -821,7 +828,12 @@ class SettingsScreen extends StatelessWidget {
                     onAccountUpdated: onAccountUpdated,
                   ),
                 ),
-              );
+              ).then((_) async {
+                final refreshed = await repository.fetchAccountById(account.id);
+                if (refreshed != null && context.mounted) {
+                  onAccountUpdated?.call(refreshed);
+                }
+              });
             },
           ),
           const SizedBox(height: 12),
