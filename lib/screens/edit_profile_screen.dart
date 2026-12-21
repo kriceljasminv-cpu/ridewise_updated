@@ -267,6 +267,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         onPressed: isSavingModal
                             ? null
                             : () async {
+                                final nav = Navigator.of(context);
+                                final messenger = ScaffoldMessenger.of(context);
                                 setStateModal(() => isSavingModal = true);
                                 try {
                                   final updated = await widget.repository.updateAccountDetails(
@@ -278,24 +280,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       _currentAccount = updated;
                                     });
                                     widget.onAccountUpdated?.call(updated);
-                                    Navigator.of(context).pop();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Bio updated successfully!'),
-                                        backgroundColor: Color(0xFF184938),
-                                      ),
-                                    );
                                   }
+                                  nav.pop();
+                                  messenger.showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Bio updated successfully!'),
+                                      backgroundColor: Color(0xFF184938),
+                                    ),
+                                  );
                                 } catch (e) {
                                   setStateModal(() => isSavingModal = false);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Failed to update bio: $e'),
-                                        backgroundColor: Colors.red.shade700,
-                                      ),
-                                    );
-                                  }
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text('Failed to update bio: $e'),
+                                      backgroundColor: Colors.red.shade700,
+                                    ),
+                                  );
                                 }
                               },
                         style: ElevatedButton.styleFrom(
@@ -429,6 +429,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                     final verified = await _showPasswordVerificationDialog();
                                     if (verified != true) return;
                                   }
+                                  final nav = Navigator.of(context);
+                                  final messenger = ScaffoldMessenger.of(context);
                                   setStateModal(() => isSavingModal = true);
                                   try {
                                     final updated = await widget.repository.updateAccountDetails(
@@ -443,24 +445,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                         _currentAccount = updated;
                                       });
                                       widget.onAccountUpdated?.call(updated);
-                                      Navigator.of(context).pop();
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Details updated successfully!'),
-                                          backgroundColor: Color(0xFF184938),
-                                        ),
-                                      );
                                     }
+                                    nav.pop();
+                                    messenger.showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Details updated successfully!'),
+                                        backgroundColor: Color(0xFF184938),
+                                      ),
+                                    );
                                   } catch (e) {
                                     setStateModal(() => isSavingModal = false);
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('Failed to update details: $e'),
-                                          backgroundColor: Colors.red.shade700,
-                                        ),
-                                      );
-                                    }
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: Text('Failed to update details: $e'),
+                                        backgroundColor: Colors.red.shade700,
+                                      ),
+                                    );
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
