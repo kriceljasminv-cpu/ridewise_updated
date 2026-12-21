@@ -49,6 +49,8 @@ class BicycleFitterProfile {
   final List<ProfessionalDocument> certifications;
   final List<ProfessionalDocument> supportingDocuments;
   final bool professionalSubmitted;
+  final String verificationStatus;
+  final String? rejectionReason;
 
   const BicycleFitterProfile({
     this.professionalDisplayName,
@@ -59,6 +61,8 @@ class BicycleFitterProfile {
     this.certifications = const [],
     this.supportingDocuments = const [],
     this.professionalSubmitted = false,
+    this.verificationStatus = 'pending',
+    this.rejectionReason,
   });
 
   BicycleFitterProfile copyWith({
@@ -70,6 +74,8 @@ class BicycleFitterProfile {
     List<ProfessionalDocument>? certifications,
     List<ProfessionalDocument>? supportingDocuments,
     bool? professionalSubmitted,
+    String? verificationStatus,
+    String? rejectionReason,
   }) {
     return BicycleFitterProfile(
       professionalDisplayName:
@@ -82,6 +88,8 @@ class BicycleFitterProfile {
       supportingDocuments: supportingDocuments ?? this.supportingDocuments,
       professionalSubmitted:
           professionalSubmitted ?? this.professionalSubmitted,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
+      rejectionReason: rejectionReason ?? this.rejectionReason,
     );
   }
 
@@ -96,6 +104,8 @@ class BicycleFitterProfile {
       'supportingDocuments':
           supportingDocuments.map((d) => d.toJson()).toList(),
       'professionalSubmitted': professionalSubmitted,
+      'verificationStatus': verificationStatus,
+      'rejectionReason': rejectionReason,
     };
   }
 
@@ -125,6 +135,8 @@ class BicycleFitterProfile {
       certifications: certs,
       supportingDocuments: supporting,
       professionalSubmitted: json['professionalSubmitted'] as bool? ?? false,
+      verificationStatus: json['verificationStatus'] as String? ?? 'pending',
+      rejectionReason: json['rejectionReason'] as String?,
     );
   }
 }

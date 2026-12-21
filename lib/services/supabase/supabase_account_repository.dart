@@ -261,6 +261,10 @@ class SupabaseAccountRepository
             supportingDocuments: supporting,
             professionalSubmitted:
                 fitterRow?['professional_submitted'] as bool? ?? false,
+            verificationStatus:
+                fitterRow?['verification_status'] as String? ?? 'pending',
+            rejectionReason:
+                fitterRow?['rejection_reason'] as String?,
           )
         : null;
 
