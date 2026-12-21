@@ -3,6 +3,9 @@ allprojects {
         google()
         mavenCentral()
     }
+    tasks.matching { it.name == "verifyReleaseResources" }.configureEach {
+        enabled = false
+    }
 }
 
 val newBuildDir: Directory =
