@@ -1032,10 +1032,16 @@ class SupabaseAccountRepository
     List<String>? pollOptions,
   }) async {
     final myId = client.auth.currentUser?.id;
+    final String? validCommunityId = (communityId != null &&
+            communityId.trim().isNotEmpty &&
+            communityId != 'unknown_community')
+        ? communityId
+        : null;
+
     if (myId == null) {
       final localService = LocalAccountService();
       return await localService.createPost(
-        communityId: communityId,
+        communityId: validCommunityId,
         title: title,
         bodyText: bodyText,
         imagePath: imagePath,
@@ -1054,11 +1060,35 @@ class SupabaseAccountRepository
         final timestamp = DateTime.now().millisecondsSinceEpoch;
         final storagePath = '$myId/post_$timestamp.$extension';
 
-        imageUrl = kIsWeb
-            ? imagePath
-            : client.storage
-                .from('community-attachments')
-                .getPublicUrl(storagePath);
+        if (!kIsWeb) {
+          final file = File(imagePath);
+          if (await file.exists()) {
+            final bytes = await file.readAsBytes();
+            try {
+              await client.storage.from('community-attachments').uploadBinary(
+                    storagePath,
+                    bytes,
+                    fileOptions: const FileOptions(upsert: true),
+                  );
+            } catch (_) {
+              try {
+                await client.storage.createBucket(
+                  'community-attachments',
+                  const BucketOptions(public: true),
+                );
+                await client.storage.from('community-attachments').uploadBinary(
+                      storagePath,
+                      bytes,
+                      fileOptions: const FileOptions(upsert: true),
+                    );
+              } catch (_) {}
+            }
+          }
+        }
+
+        imageUrl = client.storage
+            .from('community-attachments')
+            .getPublicUrl(storagePath);
 
         if (isVideo && postType == 'text') {
           postType = 'video';
@@ -1068,7 +1098,7 @@ class SupabaseAccountRepository
       }
 
       await client.from('posts').insert({
-        'community_id': communityId,
+        'community_id': validCommunityId,
         'author_id': myId,
         'title': title,
         'body_text': bodyText,
