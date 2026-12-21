@@ -239,13 +239,17 @@ grant execute on function public.get_or_create_1on1_chat(uuid) to authenticated;
 grant execute on function public.create_group_chat(TEXT, UUID[]) to authenticated;
 
 -- 4. REALTIME PUBLICATION
-begin;
-  alter publication supabase_realtime drop table if exists public.chat_rooms;
-  alter publication supabase_realtime drop table if exists public.messages;
-
-  alter publication supabase_realtime add table public.chat_rooms;
-  alter publication supabase_realtime add table public.messages;
-commit;
+do $$
+begin
+  begin
+    alter publication supabase_realtime add table public.chat_rooms;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.messages;
+  exception when duplicate_object then null;
+  end;
+end $$;
 
 -- 5. RELOAD SCHEMA CACHE
 NOTIFY pgrst, 'reload schema';
