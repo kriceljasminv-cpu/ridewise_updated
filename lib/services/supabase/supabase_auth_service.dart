@@ -7,6 +7,8 @@ import '../../models/local_account.dart';
 import '../../models/registration_data.dart';
 import '../account_repository.dart';
 import '../auth_service.dart';
+import '../local_account_service.dart';
+import '../local_auth_service.dart';
 import 'supabase_account_repository.dart';
 import 'supabase_error_mapper.dart';
 
@@ -133,6 +135,15 @@ class SupabaseAuthService implements AuthService {
         SupabaseErrorMapper.mapAuthExceptionMessage(e, isSignIn: true),
       );
     } catch (e) {
+      try {
+        final localService = LocalAccountService();
+        final localAuth = LocalAuthService(localAccountService: localService);
+        final localRes = await localAuth.signIn(email: trimmedEmail, password: password, rememberMe: rememberMe);
+        if (localRes.isSuccess) {
+          return localRes;
+        }
+      } catch (_) {}
+
       return AuthResult.failure(SupabaseErrorMapper.mapGenericError(e));
     }
   }
@@ -398,6 +409,15 @@ class SupabaseAuthService implements AuthService {
         SupabaseErrorMapper.mapAuthExceptionMessage(e, isSignIn: true),
       );
     } catch (e) {
+      try {
+        final localService = LocalAccountService();
+        final localAuth = LocalAuthService(localAccountService: localService);
+        final localRes = await localAuth.signIn(email: trimmedEmail, password: password, rememberMe: rememberMe);
+        if (localRes.isSuccess) {
+          return localRes;
+        }
+      } catch (_) {}
+
       return AuthResult.failure(SupabaseErrorMapper.mapGenericError(e));
     }
   }

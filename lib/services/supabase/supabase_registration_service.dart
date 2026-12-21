@@ -153,6 +153,17 @@ class SupabaseRegistrationService implements RegistrationService {
     } on PostgrestException catch (e) {
       throw SupabaseErrorMapper.mapPostgrestException(e);
     } catch (e) {
+      try {
+        final localService = LocalAccountService();
+        final localReg = LocalRegistrationService(localAccountService: localService);
+        final account = await localReg.registerAccount(data: data, roles: roles, gender: gender);
+        return RegistrationSubmissionResult(
+          account: account,
+          isLocalOnly: true,
+          requiresEmailVerification: false,
+        );
+      } catch (_) {}
+
       throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
     }
   }
